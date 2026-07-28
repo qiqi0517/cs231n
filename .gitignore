@@ -1,0 +1,20 @@
+# datasets
+data/
+datasets/
+*.h5
+
+# checkpoints
+*.pth
+*.pt
+*.ckpt
+
+# logs
+logs/
+runs/
+
+# python cache
+__pycache__/
+*.pyc
+
+# vscode
+.vscode/
