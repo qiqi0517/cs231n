@@ -88,7 +88,16 @@ class CaptioningTransformer(nn.Module):
         #  3) Finally, apply the decoder features on the text & image embeddings   #
         #     along with the tgt_mask. Project the output to scores per token      #
         ############################################################################
-
+        # (1) embed and add positional encoding
+        captions_code = self.positional_encoding(self.embedding(captions))
+        # (2) project features
+        memory_code = self.visual_projection(features).unsqueeze(1)
+        # (3) prepare mask
+        mask = torch.tril(torch.ones(T, T, device=features.device)).bool()
+        # (4) decoder forward
+        decoded_code = self.transformer(captions_code, memory_code, mask)
+        # (5) produce scores
+        scores = self.output(decoded_code)
         ############################################################################
         #                             END OF YOUR CODE                             #
         ############################################################################
@@ -240,7 +249,16 @@ class VisionTransformer(nn.Module):
         #    You may find torch.mean useful.                                      #
         # 5. Feed it through a linear layer to produce class logits.              #
         ############################################################################
-
+        # (1) patch embedding
+        x = self.patch_embed(x)
+        # (2) positional encoding
+        x = self.positional_encoding(x)
+        # (3) transformer encoding
+        x = self.transformer(x)
+        # (4) average pooling
+        x = torch.mean(x, dim=1)
+        # (5) produce logits
+        logits = self.head(x)
         ############################################################################
         #                             END OF YOUR CODE                             #
         ############################################################################

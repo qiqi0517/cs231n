@@ -2,7 +2,7 @@ import torch
 from tqdm.auto import tqdm
 
 
-def train_val(model, data_loader, train_optimizer, epoch, epochs, device='cpu'):
+def train_val(model, data_loader, train_optimizer,  epoch, epochs, device='cpu'):
     is_train = train_optimizer is not None
     model.train() if is_train else model.eval()
     loss_criterion = torch.nn.CrossEntropyLoss()
@@ -43,8 +43,10 @@ class ClassificationSolverViT:
         self.weight_decay = kwargs.pop("weight_decay", 0.0)
         self.batch_size = kwargs.pop("batch_size", 64)
         self.num_epochs = kwargs.pop("num_epochs", 2)
+        self.lr_decay = kwargs.pop("lr_decay", 1e-1)
 
-        self.optimizer = torch.optim.Adam(self.model.parameters(), self.learning_rate, weight_decay=self.weight_decay)
+        self.optimizer = torch.optim.AdamW(self.model.parameters(), self.learning_rate, weight_decay=self.weight_decay)
+        self.scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(self.optimizer, T_max=self.num_epochs, eta_min=self.learning_rate*self.lr_decay)
         self.loss_criterion = torch.nn.CrossEntropyLoss()
 
         self._reset()
@@ -72,6 +74,8 @@ class ClassificationSolverViT:
             self.results['test_acc@1'].append(test_acc_1)
             if test_acc_1 > best_acc:
                 best_acc = test_acc_1
+
+            self.scheduler.step()
         
         self.results["best_test_acc"] = best_acc
 
